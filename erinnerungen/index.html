@@ -30,6 +30,7 @@
     <div id="pages" tabindex="0" aria-label="Buchseiten"></div>
     <p id="pageNo" aria-live="polite"></p>
     <button id="pdfBtn" class="primary">Als PDF speichern</button>
+    <button id="shareBtn">Zum Weiterarbeiten teilen</button>
   </section>
 </main>
 
@@ -68,8 +69,11 @@
   <h2>Einstellungen</h2>
   <h3>Kinder</h3>
   <div id="kidList"></div>
+  <h3>Geteiltes Buch</h3>
+  <p>Hat dir jemand ein Buch geschickt oder zurückgeschickt? Neue Bilder werden ergänzt, bei geänderten gilt die jüngste Fassung.</p>
+  <div class="stack"><button id="openBtn">Geteiltes Buch öffnen</button></div>
   <h3>Sicherung</h3>
-  <p>Alle Bilder liegen nur auf diesem Gerät. Mit einer Sicherungsdatei schützt du sie oder überträgst sie auf ein anderes Handy.</p>
+  <p>Alle Bilder liegen nur auf diesem Gerät. Mit einer Sicherungsdatei schützt du sie oder überträgst sie auf ein anderes Handy. Sie ist nicht verschlüsselt, bewahre sie also sicher auf.</p>
   <p id="lastBackup"></p>
   <div class="stack"><button id="backupBtn">Sicherung erstellen</button><button id="restoreBtn">Sicherung einlesen</button></div>
   <h3>Als App nutzen</h3>
@@ -79,8 +83,15 @@
 
 <dialog id="fileDlg">
   <h2 id="fileHead"></h2><p id="fileInfo"></p>
+  <div id="fileLock"><p>Die Datei ist verschlüsselt. Zum Öffnen braucht die andere Person diesen Code, aber nur beim ersten Mal:</p><p id="fileCode"></p><p>Gib ihn getrennt weiter, am besten am Telefon, nicht im selben Chat. Für dieses Buch bleibt er gleich.</p></div>
   <div class="actions"><button data-close>Schließen</button><a id="fileSave" class="btn">Herunterladen</a><button id="fileShare" class="primary">Teilen</button></div>
 </dialog>
+
+<dialog id="codeDlg"><form method="dialog">
+  <h2>Code eingeben</h2>
+  <label>Den Code hat die Person, die dir das Buch geschickt hat. Du brauchst ihn für dieses Buch nur einmal.<input id="codeInput" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
+  <div class="actions"><button type="button" data-close>Abbrechen</button><button id="codeOk" class="primary">Öffnen</button></div>
+</form></dialog>
 
 <input id="inCam" type="file" accept="image/*" capture="environment" hidden>
 <input id="inGallery" type="file" accept="image/*" multiple hidden>
