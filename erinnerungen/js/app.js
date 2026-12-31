@@ -2,6 +2,7 @@ import * as store from './store.js';
 import { today, load, prepare, photoDate } from './image.js';
 import { buildPages, drawPage, makePdf, longDate } from './book.js';
 import * as backup from './backup.js';
+import { newCode, encrypt, decrypt } from './crypt.js';
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ['#1f6f8b', '#b23a48', '#3f7d4e', '#a85b12', '#6b4fa0', '#a83f7c', '#3b5ba5'];
@@ -93,22 +94,31 @@ $('pdfBtn').onclick = run(async () => {
   } finally { b.disabled = false; b.textContent = 'Als PDF speichern'; }
 });
 
-// Zum Weiterarbeiten: immer das ganze Buch, mit den Originaldaten im PDF
+// Codes je Buch, neuester zuerst. Nur auf diesem Gerät, nie in Sicherungen oder geteilten Dateien.
+const codes = () => JSON.parse(localStorage.getItem('erinnerungen.codes') || '{}');
+function rememberCode(id, code) {
+  const all = codes(); all[id] = [code, ...(all[id] || []).filter((c) => c !== code)];
+  localStorage.setItem('erinnerungen.codes', JSON.stringify(all));
+}
+
+// Zum Weiterarbeiten: das ganze Buch verschlüsselt in einem PDF, das nur die Anleitung zeigt.
+// PDF, weil Android andere Dateitypen im Browser nicht teilen lässt.
 $('shareBtn').onclick = run(async () => {
-  const b = $('shareBtn'), k = kid, url = location.host + location.pathname.replace(/index\.html$/, ''); b.disabled = true;
+  const b = $('shareBtn'), url = location.host + location.pathname.replace(/index\.html$/, ''), id = kid.id, code = codes()[id]?.[0] || newCode(); b.disabled = true; b.textContent = 'Wird verschlüsselt …';
   try {
-    const blob = await makePdf([...buildPages(k, pics), { help: true, url }], (i, n) => { b.textContent = `Seite ${i} von ${n} …`; }, await backup.create(k.id));
-    offerFile(blob, `Buch ${k.name} zum Weiterarbeiten.pdf`, 'Buch teilen', `Schick die Datei als Dokument, zum Beispiel per WhatsApp oder Mail. Die andere Person öffnet sie unter ${url} mit „Geteiltes Buch öffnen“. Kommt sie zurück, öffnest du sie genauso: Neues wird ergänzt, nichts doppelt.`);
+    const blob = await makePdf([{ help: true, url }], () => {}, await encrypt(await backup.create(id), code));
+    rememberCode(id, code);
+    offerFile(blob, 'Erinnerungsbuch zum Weiterarbeiten.pdf', 'Buch teilen', code);
   } finally { b.disabled = false; b.textContent = 'Zum Weiterarbeiten teilen'; }
 });
 
 // Teilen braucht einen frischen Fingertipp, daher erst Datei bauen, dann anbieten
 let fileUrl;
-function offerFile(blob, name, head, hint = '') {
+function offerFile(blob, name, head, code = '') {
   name = name.replace(/[\\/:*?"<>|]/g, '_');
   const file = new File([blob], name, { type: blob.type });
   URL.revokeObjectURL(fileUrl); fileUrl = URL.createObjectURL(file);
-  $('fileHead').textContent = head; $('fileInfo').textContent = `${name} (${(blob.size / 1048576).toFixed(1).replace('.', ',')} MB)`; $('fileHint').textContent = hint;
+  $('fileHead').textContent = head; $('fileInfo').textContent = `${name} (${(blob.size / 1048576).toFixed(1).replace('.', ',')} MB)`; $('fileLock').hidden = !code; $('fileCode').textContent = code;
   $('fileSave').href = fileUrl; $('fileSave').download = name;
   $('fileShare').hidden = !navigator.canShare?.({ files: [file] });
   $('fileShare').onclick = () => navigator.share({ files: [file] }).catch((e) => { if (e.name !== 'AbortError') fail(e); });
@@ -225,12 +235,29 @@ function pickFile() { $('inBackup').click(); }
 $('restoreBtn').onclick = $('openBtn').onclick = pickFile;
 $('inBackup').onchange = run(async () => {
   const f = $('inBackup').files[0]; $('inBackup').value = ''; if (!f) return;
+  const { data, locked } = await backup.find(f);
+  if (!locked) return readBook(data);
+  toast('Datei wird geöffnet …');
+  for (const code of new Set(Object.values(codes()).flat())) {
+    let open; try { open = await decrypt(data, code); } catch { continue; }
+    return readBook(open, code);
+  }
+  lockedFile = data; $('codeInput').value = ''; $('codeDlg').showModal();
+});
+let lockedFile;
+$('codeDlg').querySelector('form').onsubmit = run(async (e) => {
+  e.preventDefault(); $('codeOk').disabled = true;
+  const code = $('codeInput').value.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-');
+  try { const data = await decrypt(lockedFile, code); $('codeDlg').close(); await readBook(data, code); } finally { $('codeOk').disabled = false; }
+});
+async function readBook(data, code) {
   toast('Datei wird eingelesen …');
-  const r = await backup.restore(f);
+  const r = await backup.restore(data);
+  if (code) r.kids.forEach((k) => rememberCode(k.id, code));
   if (r.kids.length === 1) localStorage.setItem('erinnerungen.kind', r.kids[0].id);
   await refresh(); listKids();
   toast(`${r.added === 1 ? '1 Bild' : r.added + ' Bilder'} hinzugefügt${r.updated ? `, ${r.updated} aktualisiert` : ''}`);
-});
+}
 
 document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });
 $('tabPics').onclick = run(() => { view = 'pics'; return refresh(); });

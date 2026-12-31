@@ -1,6 +1,6 @@
 // Offline-Betrieb: Netz zuerst, sonst Zwischenspeicher. Bilder laufen nie hierüber (IndexedDB).
 const CACHE = 'erinnerungen-v1';
-const FILES = ['./', 'css/style.css', 'js/app.js', 'js/store.js', 'js/image.js', 'js/book.js', 'js/backup.js', 'manifest.webmanifest', 'icons/192.png', 'icons/180.png', 'icons/512.png'];
+const FILES = ['./', 'css/style.css', 'js/app.js', 'js/store.js', 'js/image.js', 'js/book.js', 'js/backup.js', 'js/crypt.js', 'manifest.webmanifest', 'icons/192.png', 'icons/180.png', 'icons/512.png'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); });
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('erinnerungen-') && k !== CACHE) await caches.delete(k);

@@ -54,7 +54,7 @@ export async function drawPage(page, width) {
   return c;
 }
 
-// Letzte Seite einer geteilten Datei: Anleitung für den Empfänger
+// Einzige sichtbare Seite einer geteilten Datei: Anleitung ohne Namen und Bilder
 function drawHelp(page, width) {
   const c = document.createElement('canvas');
   c.width = width; c.height = Math.round(width * 297 / 210);
@@ -62,10 +62,10 @@ function drawHelp(page, width) {
   x.scale(width / 210, width / 210);
   x.fillStyle = '#fff'; x.fillRect(0, 0, 210, 297);
   x.textAlign = 'center'; x.fillStyle = '#1d2b36'; x.font = `700 11px ${FONT}`;
-  x.fillText('An diesem Buch weiterarbeiten', 105, 95);
+  x.fillText('Ein Erinnerungsbuch für dich', 105, 95);
   x.font = `400 6.5px ${FONT}`;
   let y = 118;
-  for (const t of ['1. Diese PDF-Datei auf dem Handy speichern.', `2. ${page.url} öffnen.`, '3. „Geteiltes Buch öffnen“ wählen und diese Datei auswählen.', '4. Bilder ergänzen und das Buch genauso zurückschicken.']) {
+  for (const t of ['1. Diese PDF-Datei auf dem Handy speichern.', `2. ${page.url} öffnen.`, '3. „Geteiltes Buch öffnen“ wählen, diese Datei auswählen und den Code eingeben.', '4. Bilder ergänzen und das Buch genauso zurückschicken.']) {
     for (const l of lines(x, t, 170, 3)) { x.fillText(l, 105, y); y += 9; }
     y += 5;
   }
