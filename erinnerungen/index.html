@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#eef2f3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Erinnerungen">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Erinnerungsbuch</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div id="kids" role="group" aria-label="Kind auswählen"></div>
+  <button id="settingsBtn" class="icon" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button>
+</header>
+
+<main>
+  <section id="viewPics"></section>
+  <section id="viewBook" hidden>
+    <div class="bookbar">
+      <label>Titel<input id="bookTitle" maxlength="60" autocomplete="off"></label>
+      <label>Zeitraum<select id="bookYear"></select></label>
+    </div>
+    <div id="pages" tabindex="0" aria-label="Buchseiten"></div>
+    <p id="pageNo" aria-live="polite"></p>
+    <button id="pdfBtn" class="primary">Als PDF speichern</button>
+  </section>
+</main>
+
+<nav id="nav">
+  <button id="tabPics" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>Bilder</button>
+  <button id="shootBtn" aria-label="Bild abfotografieren"><svg viewBox="0 0 24 24"><path d="M4 8h3.5L9 5.5h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+  <button id="tabBook" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500v13"/></svg>Buch</button>
+</nav>
+
+<div id="camera" hidden role="dialog" aria-modal="true" aria-label="Kamera">
+  <p id="camKid"></p>
+  <video id="video" playsinline muted autoplay></video>
+  <div id="camError" hidden><p>Die Kamera ist in der App nicht verfügbar. Erlaube den Zugriff in den Browser-Einstellungen oder nimm die Kamera-App.</p><button id="camNative" class="primary">Kamera-App öffnen</button></div>
+  <div class="cambar">
+    <button id="camGallery">Aus Fotos</button>
+    <button id="shutter" aria-label="Auslösen"></button>
+    <button id="camClose">Fertig</button>
+  </div>
+</div>
+
+<dialog id="kidDlg"><form method="dialog">
+  <h2 id="kidHead"></h2>
+  <label>Name<input id="kidName" maxlength="30" autocomplete="off" required></label>
+  <fieldset><legend>Farbe</legend><div id="kidColors"></div></fieldset>
+  <div class="actions"><button type="button" id="kidDelete" class="danger">Löschen</button><button type="button" data-close>Abbrechen</button><button class="primary" value="ok">Speichern</button></div>
+</form></dialog>
+
+<dialog id="picDlg"><form method="dialog">
+  <img id="picImg" alt="">
+  <label>Beschreibung<input id="picText" maxlength="120" placeholder="z. B. Unser Haus im Schnee" autocomplete="off"></label>
+  <div class="two"><label>Datum<input id="picDate" type="date" required></label><label>Kind<select id="picKid"></select></label></div>
+  <div class="actions"><button type="button" id="picDelete" class="danger">Löschen</button><button type="button" id="picRotate">Drehen</button><button type="button" data-close>Abbrechen</button><button class="primary" value="ok">Speichern</button></div>
+</form></dialog>
+
+<dialog id="setDlg">
+  <h2>Einstellungen</h2>
+  <h3>Kinder</h3>
+  <div id="kidList"></div>
+  <h3>Sicherung</h3>
+  <p>Alle Bilder liegen nur auf diesem Gerät. Mit einer Sicherungsdatei schützt du sie oder überträgst sie auf ein anderes Handy.</p>
+  <p id="lastBackup"></p>
+  <div class="stack"><button id="backupBtn">Sicherung erstellen</button><button id="restoreBtn">Sicherung einlesen</button></div>
+  <h3>Als App nutzen</h3>
+  <p>iPhone: in Safari auf „Teilen“ und „Zum Home-Bildschirm“. Android: im Browser-Menü „App installieren“. Am iPhone am besten vor dem ersten Bild, denn die App hat dort einen eigenen Speicher, und Safari kann Daten nach längerer Nichtnutzung löschen.</p>
+  <div class="actions"><button data-close class="primary">Schließen</button></div>
+</dialog>
+
+<dialog id="fileDlg">
+  <h2 id="fileHead"></h2><p id="fileInfo"></p>
+  <div class="actions"><button data-close>Schließen</button><a id="fileSave" class="btn">Herunterladen</a><button id="fileShare" class="primary">Teilen</button></div>
+</dialog>
+
+<input id="inCam" type="file" accept="image/*" capture="environment" hidden>
+<input id="inGallery" type="file" accept="image/*" multiple hidden>
+<input id="inBackup" type="file" hidden>
+<div id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
