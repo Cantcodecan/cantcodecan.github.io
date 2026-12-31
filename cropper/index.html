@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sperrt jede Netzwerkverbindung der Seite: Dateien können nicht hochgeladen werden. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; worker-src blob:; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<title>Zuschneiden</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef0f1;--panel:#fff;--ink:#1b2226;--mute:#5a666d;--line:#cbd2d6;--acc:#0b6e63;--accink:#fff;--warn:#8f4a00;--err:#a8201a;--stage:#14191c}
+@media(prefers-color-scheme:dark){:root{--bg:#14191c;--panel:#1e2529;--ink:#e6eaec;--mute:#9aa7ae;--line:#3a454b;--acc:#4fc3b3;--accink:#08211d;--warn:#f0ae62;--err:#ff8d85;--stage:#0b0e10}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+h1{font-size:20px;margin:0}
+h2{font-size:15px;margin:0 0 8px}
+header{max-width:1240px;margin:0 auto;padding:16px 16px 0;display:flex;gap:4px 16px;flex-wrap:wrap;align-items:baseline}
+header p{margin:0;color:var(--mute);font-size:14px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+aside{display:grid;gap:16px}
+button,select,input[type=text],input[type=number]{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:7px 11px;min-height:38px}
+button{cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=range]{accent-color:var(--acc);min-width:0;flex:1}
+input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px;flex:none;margin:3px 0 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>select,.row>input[type=text]{flex:1;min-width:0}
+.check{display:flex;gap:8px;margin-top:10px}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+#stage{background:var(--stage);border-radius:4px;min-height:300px;display:flex;align-items:center;justify-content:center;padding:14px}
+#empty{color:#c9d2d6;text-align:center;border:2px dashed #5a666d;border-radius:6px;padding:48px 24px;width:100%;background:none;min-height:270px}
+body.over #stage{outline:3px solid var(--acc)}
+#wrap{position:relative;line-height:0;touch-action:none}
+#wrap img,#wrap video{display:block;max-width:100%;max-height:62vh;user-select:none}
+#after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#shade{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#shade i{position:absolute;box-shadow:0 0 0 9999px rgba(0,0,0,.72)}
+#box{position:absolute;outline:2px solid #fff;box-shadow:0 0 0 3px rgba(0,0,0,.6);cursor:move}
+#box b{position:absolute;width:26px;height:26px;margin:-13px;display:grid;place-items:center}
+#box b::after{content:"";width:12px;height:12px;background:#fff;border:1px solid #000}
+#player{margin-top:10px;flex-wrap:nowrap}
+output{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute)}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.nums label{font-size:14px;color:var(--mute)}
+.nums input{width:100%;display:block;color:var(--ink)}
+#speeds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+#speeds button[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+#fxs{display:grid;gap:8px;margin-top:10px}
+#fxs label{display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center;font-size:14px}
+#speed{width:90px}
+#list{list-style:none;margin:10px 0 0;padding:0}
+#list li{border-top:1px solid var(--line);padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+#list .name{text-align:left;border:0;padding:2px 4px;min-height:0;background:none;overflow-wrap:anywhere}
+#list li[aria-current=true] .name{font-weight:600;color:var(--acc)}
+#list .st{grid-column:1/-1;font-size:14px;color:var(--mute);padding-left:4px;overflow-wrap:anywhere}
+#list .check .st,.warn{color:var(--warn)!important}.bad{color:var(--err)!important}.good{color:var(--acc)!important}
+#list li button.s{min-height:30px;padding:2px 9px;font-size:14px}
+#msg{min-height:1.4em;margin:8px 0 0;font-size:14px}
+progress{width:100%;grid-column:1/-1;height:8px;accent-color:var(--acc)}
+</style>
+</head>
+<body>
+<header><h1>Zuschneiden</h1><p>Videos und Bilder bleiben auf diesem Gerät. Nichts wird hochgeladen.</p></header>
+<main>
+<div style="display:grid;gap:16px">
+<section>
+  <div id="stage">
+    <button id="empty">Videos und Bilder hierher ziehen<br>oder klicken und auswählen</button>
+    <div id="wrap" hidden><img id="img" alt="Vorschau" draggable="false" hidden><video id="vid" playsinline hidden></video><canvas id="after" hidden></canvas><div id="shade"><i></i></div><div id="box"></div></div>
+  </div>
+  <div id="player" class="row" hidden><button id="play">Abspielen</button><input id="seek" type="range" min="0" max="1" step="any" value="0" aria-label="Stelle im Video"><output id="time"></output></div>
+  <div class="nums" id="nums">
+    <label>Links weg (%)<input type="number" data-k="l" min="0" max="95" step="0.1"></label>
+    <label>Oben weg (%)<input type="number" data-k="t" min="0" max="95" step="0.1"></label>
+    <label>Rechts weg (%)<input type="number" data-k="r" min="0" max="95" step="0.1"></label>
+    <label>Unten weg (%)<input type="number" data-k="b" min="0" max="95" step="0.1"></label>
+  </div>
+  <div class="row" style="margin-top:10px"><button id="reset">Zuschnitt zurücksetzen</button><output id="dims"></output></div>
+</section>
+<section>
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0" id="count">Dateien</h2><div class="row"><button id="add">Dateien hinzufügen</button><button id="clear">Liste leeren</button></div></div>
+  <ul id="list"></ul>
+  <p class="hint" id="listhint">Klicke eine Datei an, um den Zuschnitt an ihr zu prüfen.</p>
+</section>
+</div>
+<aside>
+<section>
+  <h2>Tempo der Videos</h2>
+  <div id="speeds"></div>
+  <div class="row"><label for="speed">Eigenes Tempo</label><input id="speed" type="number" min="0.1" max="8" step="0.05"><span id="speedtxt" class="hint" style="margin:0"></span></div>
+  <label class="check"><input type="checkbox" id="mute"><span>Ton entfernen</span></label>
+</section>
+<section>
+  <label class="check" style="margin:0"><input type="checkbox" id="fx"><span><strong>Bildverbesserung</strong> für Videos und Bilder</span></label>
+  <div id="fxs">
+    <label>Rauschen mindern<input type="range" data-f="den" min="0" max="1" step="0.05"></label>
+    <label>Schärfe<input type="range" data-f="sharp" min="0" max="1" step="0.05"></label>
+    <label>Kontrast<input type="range" data-f="con" min="0" max="1" step="0.05"></label>
+    <label>Dunkles aufhellen<input type="range" data-f="bright" min="0" max="1" step="0.05"></label>
+  </div>
+  <p class="hint">Klassische Filter, keine KI. Feine Strukturen können sich verändern: für Befunde das Original benutzen.</p>
+</section>
+<section>
+  <h2>Gespeicherte Vorlagen</h2>
+  <div class="row"><select id="profiles" aria-label="Vorlage"></select><button id="delp">Löschen</button></div>
+  <div class="row" style="margin-top:8px"><input id="pname" type="text" placeholder="Name der Vorlage" aria-label="Name der Vorlage"><button id="savep">Speichern</button></div>
+</section>
+<section>
+  <h2>Verarbeiten</h2>
+  <button id="folder" style="width:100%">Zielordner wählen</button>
+  <p class="hint" id="foldertxt">Ohne Zielordner landen die Dateien im Download-Ordner.</p>
+  <label class="check"><input type="checkbox" id="auto"><span>Beim Ablegen sofort starten</span></label>
+  <div class="row" style="margin-top:12px"><button id="go" class="main" style="flex:1">Alle verarbeiten</button><button id="stop" hidden>Abbrechen</button></div>
+  <p id="msg" role="status"></p>
+</section>
+</aside>
+</main>
+<input id="pick" type="file" multiple hidden accept="video/*,image/*,.mkv,.mov,.ts">
+<script src="mediabunny.min.js"></script>
+<script src="fx.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
