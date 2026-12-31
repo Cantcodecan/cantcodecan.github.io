@@ -37,7 +37,7 @@ function empty(head, text, btn, fn) {
 function showPics() {
   urls.forEach((u) => URL.revokeObjectURL(u)); urls = [];
   const out = [];
-  if (!kid) out.push(empty('Für wen ist das Buch?', 'Lege ein Kind an. Danach landet jedes abfotografierte Bild mit Datum in seinem Buch.', 'Kind anlegen', () => editKid()));
+  if (!kid) out.push(empty('Für wen ist das Buch?', 'Lege ein Kind an. Danach landet jedes abfotografierte Bild mit Datum in seinem Buch.', 'Kind anlegen', () => editKid()), el('p', { className: 'center' }, el('button', { textContent: 'Geteiltes Buch öffnen', onclick: pickFile })));
   else if (!pics.length) out.push(empty(`Noch keine Bilder von ${kid.name}`, 'Fotografiere das erste Bild ab. Das Datum kommt automatisch dazu.', 'Bild abfotografieren', openCamera));
   let month, grid;
   for (const p of [...pics].reverse()) {
@@ -84,7 +84,7 @@ function pageNo() {
 }
 $('pages').onscroll = pageNo;
 $('bookYear').onchange = showPages;
-$('bookTitle').onchange = run(async () => { kid.title = $('bookTitle').value.trim(); await store.saveKid(kid); showPages(); });
+$('bookTitle').onchange = run(async () => { kid.title = $('bookTitle').value.trim(); kid.changed = Date.now(); await store.saveKid(kid); showPages(); });
 $('pdfBtn').onclick = run(async () => {
   const b = $('pdfBtn'), name = kid.name; b.disabled = true;
   try {
@@ -93,13 +93,22 @@ $('pdfBtn').onclick = run(async () => {
   } finally { b.disabled = false; b.textContent = 'Als PDF speichern'; }
 });
 
+// Zum Weiterarbeiten: immer das ganze Buch, mit den Originaldaten im PDF
+$('shareBtn').onclick = run(async () => {
+  const b = $('shareBtn'), k = kid, url = location.host + location.pathname.replace(/index\.html$/, ''); b.disabled = true;
+  try {
+    const blob = await makePdf([...buildPages(k, pics), { help: true, url }], (i, n) => { b.textContent = `Seite ${i} von ${n} …`; }, await backup.create(k.id));
+    offerFile(blob, `Buch ${k.name} zum Weiterarbeiten.pdf`, 'Buch teilen', `Schick die Datei als Dokument, zum Beispiel per WhatsApp oder Mail. Die andere Person öffnet sie unter ${url} mit „Geteiltes Buch öffnen“. Kommt sie zurück, öffnest du sie genauso: Neues wird ergänzt, nichts doppelt.`);
+  } finally { b.disabled = false; b.textContent = 'Zum Weiterarbeiten teilen'; }
+});
+
 // Teilen braucht einen frischen Fingertipp, daher erst Datei bauen, dann anbieten
 let fileUrl;
-function offerFile(blob, name, head) {
+function offerFile(blob, name, head, hint = '') {
   name = name.replace(/[\\/:*?"<>|]/g, '_');
   const file = new File([blob], name, { type: blob.type });
   URL.revokeObjectURL(fileUrl); fileUrl = URL.createObjectURL(file);
-  $('fileHead').textContent = head; $('fileInfo').textContent = `${name} (${(blob.size / 1048576).toFixed(1).replace('.', ',')} MB)`;
+  $('fileHead').textContent = head; $('fileInfo').textContent = `${name} (${(blob.size / 1048576).toFixed(1).replace('.', ',')} MB)`; $('fileHint').textContent = hint;
   $('fileSave').href = fileUrl; $('fileSave').download = name;
   $('fileShare').hidden = !navigator.canShare?.({ files: [file] });
   $('fileShare').onclick = () => navigator.share({ files: [file] }).catch((e) => { if (e.name !== 'AbortError') fail(e); });
@@ -126,7 +135,7 @@ function stopStream() { stream?.getTracks().forEach((t) => t.stop()); stream = n
 function closeCamera() { camOpen = false; stopStream(); $('camera').hidden = true; $('shootBtn').focus(); }
 async function addPic(src, date) {
   const { blob, thumb } = await prepare(src);
-  await store.savePic({ id: store.newId(), kid: kid.id, date, text: '', created: Date.now(), thumb }, blob);
+  await store.savePic({ id: store.newId(), kid: kid.id, date, text: '', created: Date.now(), changed: Date.now(), thumb }, blob);
   navigator.storage?.persist?.().catch(() => {});
 }
 $('shootBtn').onclick = openCamera;
@@ -171,7 +180,7 @@ function editKid(k) {
 }
 $('kidDlg').querySelector('form').onsubmit = run(async () => {
   const name = $('kidName').value.trim(); if (!name) throw new Error('Bitte einen Namen eingeben.');
-  const k = { id: store.newId(), created: Date.now(), title: '', ...editedKid, name, color: $('kidColors').querySelector(':checked').value };
+  const k = { id: store.newId(), created: Date.now(), title: '', ...editedKid, changed: Date.now(), name, color: $('kidColors').querySelector(':checked').value };
   await store.saveKid(k);
   if (!editedKid) localStorage.setItem('erinnerungen.kind', k.id);
   await refresh(); if ($('setDlg').open) listKids();
@@ -196,7 +205,7 @@ $('picRotate').onclick = run(async () => {
   try { rotated = await prepare(await load(rotated?.blob || await store.full(editedPic.id)), true); showPic(rotated.blob); } finally { $('picRotate').disabled = false; }
 });
 $('picDlg').querySelector('form').onsubmit = run(async () => {
-  await store.savePic({ ...editedPic, text: $('picText').value.trim(), date: $('picDate').value, kid: $('picKid').value, thumb: rotated?.thumb || editedPic.thumb }, rotated?.blob);
+  await store.savePic({ ...editedPic, changed: Date.now(), text: $('picText').value.trim(), date: $('picDate').value, kid: $('picKid').value, thumb: rotated?.thumb || editedPic.thumb }, rotated?.blob);
   await refresh();
 });
 $('picDelete').onclick = run(async () => { if (!confirm('Dieses Bild endgültig löschen?')) return; await store.deletePic(editedPic.id); $('picDlg').close(); await refresh(); });
@@ -212,11 +221,15 @@ $('backupBtn').onclick = run(async () => {
   const blob = await backup.create(); localStorage.setItem('erinnerungen.sicherung', today()); listKids();
   offerFile(blob, `Erinnerungen ${today()}.erinnerungen`, 'Sicherung ist fertig');
 });
-$('restoreBtn').onclick = () => $('inBackup').click();
+function pickFile() { $('inBackup').click(); }
+$('restoreBtn').onclick = $('openBtn').onclick = pickFile;
 $('inBackup').onchange = run(async () => {
   const f = $('inBackup').files[0]; $('inBackup').value = ''; if (!f) return;
-  toast('Sicherung wird eingelesen …');
-  const n = await backup.restore(f); await refresh(); listKids(); toast(n === 1 ? '1 Bild hinzugefügt' : `${n} Bilder hinzugefügt`);
+  toast('Datei wird eingelesen …');
+  const r = await backup.restore(f);
+  if (r.kids.length === 1) localStorage.setItem('erinnerungen.kind', r.kids[0].id);
+  await refresh(); listKids();
+  toast(`${r.added === 1 ? '1 Bild' : r.added + ' Bilder'} hinzugefügt${r.updated ? `, ${r.updated} aktualisiert` : ''}`);
 });
 
 document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });

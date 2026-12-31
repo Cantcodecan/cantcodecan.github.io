@@ -30,6 +30,7 @@
     <div id="pages" tabindex="0" aria-label="Buchseiten"></div>
     <p id="pageNo" aria-live="polite"></p>
     <button id="pdfBtn" class="primary">Als PDF speichern</button>
+    <button id="shareBtn">Zum Weiterarbeiten teilen</button>
   </section>
 </main>
 
@@ -68,6 +69,9 @@
   <h2>Einstellungen</h2>
   <h3>Kinder</h3>
   <div id="kidList"></div>
+  <h3>Geteiltes Buch</h3>
+  <p>Hat dir jemand ein Buch geschickt oder zurückgeschickt? Neue Bilder werden ergänzt, bei geänderten gilt die jüngste Fassung.</p>
+  <div class="stack"><button id="openBtn">Geteiltes Buch öffnen</button></div>
   <h3>Sicherung</h3>
   <p>Alle Bilder liegen nur auf diesem Gerät. Mit einer Sicherungsdatei schützt du sie oder überträgst sie auf ein anderes Handy.</p>
   <p id="lastBackup"></p>
@@ -78,7 +82,7 @@
 </dialog>
 
 <dialog id="fileDlg">
-  <h2 id="fileHead"></h2><p id="fileInfo"></p>
+  <h2 id="fileHead"></h2><p id="fileInfo"></p><p id="fileHint"></p>
   <div class="actions"><button data-close>Schließen</button><a id="fileSave" class="btn">Herunterladen</a><button id="fileShare" class="primary">Teilen</button></div>
 </dialog>
 

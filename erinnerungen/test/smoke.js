@@ -72,12 +72,31 @@ function withExif(jpg, date) {
   await p2.setInputFiles('#inBackup', file); await p2.waitForSelector('text=3 Bilder hinzugefügt');
   assert.strictEqual(await p2.locator('.pic').count(), 3);
   await p2.setInputFiles('#inBackup', file); await p2.waitForSelector('text=0 Bilder hinzugefügt');
-  await p2.setInputFiles('#inBackup', { name: 'x', mimeType: '', buffer: Buffer.from('Quatsch') }); await p2.waitForSelector('text=keine gültige Sicherung');
+  await p2.setInputFiles('#inBackup', { name: 'x', mimeType: '', buffer: Buffer.from('Quatsch') }); await p2.waitForSelector('text=enthält kein Buch');
+
+  // Buch teilen: drittes Handy ergänzt und ändert, Rückweg führt ohne Dopplung zusammen
+  const share = async (p, name) => {
+    await p.click('#tabBook'); await p.click('#shareBtn'); await p.waitForSelector('#fileDlg[open]', { timeout: 60000 });
+    const [d] = await Promise.all([p.waitForEvent('download'), p.click('#fileSave')]); const to = path.join(tmp, name); await d.saveAs(to);
+    await shot(p, '8-teilen'); await p.click('#fileDlg [data-close]'); await p.click('#tabPics'); return to;
+  };
+  await page.click('#setDlg > .actions [data-close]');
+  const sent = await share(page, 'geteilt.pdf');
+  const p3 = await fresh(); await p3.waitForSelector('text=Geteiltes Buch öffnen'); await shot(p3, '9-empfaenger');
+  await p3.setInputFiles('#inBackup', sent); await p3.waitForSelector('text=3 Bilder hinzugefügt');
+  assert.strictEqual(await p3.locator('#kids button').count(), 2, 'nur das geteilte Kind');
+  await p3.setInputFiles('#inGallery', { name: 'b.jpg', mimeType: 'image/jpeg', buffer: withExif(jpg, '2024:02:01 10:00:00') }); await p3.waitForSelector('text=1. Februar 2024');
+  await p3.click('.pic:has-text("Unser Haus")'); await p3.fill('#picText', 'Omas Haus'); await p3.click('#picDlg .primary'); await p3.waitForSelector('text=Omas Haus');
+  // Währenddessen ändert auch der Absender ein anderes Bild
+  await page.click('.pic >> nth=0'); await page.fill('#picText', 'Vom Absender'); await page.click('#picDlg .primary'); await page.waitForSelector('text=Vom Absender');
+  await page.setInputFiles('#inBackup', await share(p3, 'zurueck.pdf')); await page.waitForSelector('text=1 Bild hinzugefügt, 1 aktualisiert');
+  assert.strictEqual(await page.locator('.pic').count(), 4);
+  assert.deepStrictEqual((await page.locator('.pic b').allTextContents()).sort(), ['Omas Haus', 'Vom Absender']);
 
   // Offline und nach Neustart noch da
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => 0));
   await page.context().setOffline(true); server.close(); server.closeAllConnections();
-  await page.reload(); await page.waitForSelector('.pic'); assert.strictEqual(await page.locator('.pic').count(), 3);
+  await page.reload(); await page.waitForSelector('.pic'); assert.strictEqual(await page.locator('.pic').count(), 4);
 
   // Ohne Kamera: Ausweichweg sichtbar
   await page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error('nein')); });

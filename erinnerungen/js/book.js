@@ -22,6 +22,7 @@ function lines(x, text, max, limit) {
 
 // Zeichnet eine A4-Seite in Einheiten von 210 × 297. Vorschau und PDF nutzen dieselbe Funktion.
 export async function drawPage(page, width) {
+  if (page.help) return drawHelp(page, width);
   const pic = page.pic && await load(await full(page.pic.id));
   const c = document.createElement('canvas');
   c.width = width; c.height = Math.round(width * 297 / 210);
@@ -53,19 +54,39 @@ export async function drawPage(page, width) {
   return c;
 }
 
+// Letzte Seite einer geteilten Datei: Anleitung für den Empfänger
+function drawHelp(page, width) {
+  const c = document.createElement('canvas');
+  c.width = width; c.height = Math.round(width * 297 / 210);
+  const x = c.getContext('2d');
+  x.scale(width / 210, width / 210);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 210, 297);
+  x.textAlign = 'center'; x.fillStyle = '#1d2b36'; x.font = `700 11px ${FONT}`;
+  x.fillText('An diesem Buch weiterarbeiten', 105, 95);
+  x.font = `400 6.5px ${FONT}`;
+  let y = 118;
+  for (const t of ['1. Diese PDF-Datei auf dem Handy speichern.', `2. ${page.url} öffnen.`, '3. „Geteiltes Buch öffnen“ wählen und diese Datei auswählen.', '4. Bilder ergänzen und das Buch genauso zurückschicken.']) {
+    for (const l of lines(x, t, 170, 3)) { x.fillText(l, 105, y); y += 9; }
+    y += 5;
+  }
+  return c;
+}
+
 export function buildPages(kid, pics) {
   const a = pics[0].date.slice(0, 4), b = pics.at(-1).date.slice(0, 4);
   return [{ cover: true, title: kid.title || `Erinnerungen von ${kid.name}`, years: a === b ? a : `${a} – ${b}`, color: kid.color, pic: pics[0] },
     ...pics.map((pic, i) => ({ pic, no: i + 1 }))];
 }
 
-// Minimaler PDF-Schreiber: je Seite ein JPEG (200 dpi)
-export async function makePdf(pages, onProgress) {
+// Minimaler PDF-Schreiber: je Seite ein JPEG (200 dpi).
+// payload: Buchdaten zum Weiterarbeiten, als eigenes Objekt gleich am Anfang der Datei
+export async function makePdf(pages, onProgress, payload) {
   const enc = new TextEncoder(), parts = [], offs = [];
   let pos = 0;
   const add = (p) => { const d = typeof p === 'string' ? enc.encode(p) : p; parts.push(d); pos += d.size ?? d.length; };
   const obj = (n, ...body) => { offs[n] = pos; add(`${n} 0 obj\n`); body.forEach(add); add('\nendobj\n'); };
   add('%PDF-1.4\n');
+  if (payload) obj(3 + pages.length * 3, `<</Type/EmbeddedFile/Length ${payload.size}>>\nstream\n`, payload, '\nendstream');
   obj(1, '<</Type/Catalog/Pages 2 0 R>>');
   obj(2, `<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}]>>`);
   const W = 1654, H = Math.round(W * 297 / 210);
