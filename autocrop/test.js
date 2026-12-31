@@ -1,4 +1,4 @@
-// Prüft die gebaute Datei im echten Browser: node test.js <Zuschneiden.html> <Ordner mit Testdateien> <Ausgabe> [chrome]
+// Prüft die gebaute Datei im echten Browser: node test.js <Autocrop.html> <Ordner mit Testdateien> <Ausgabe> [chrome]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 (async () => {
   const [, , page0, src, out, exe] = process.argv;
